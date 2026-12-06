@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free CRM — contacts, deals &amp; pipeline</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f4f6fb; color: #1f2937; }
+  header { background: #0f2a43; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 20px; margin: 0; }
+  header span { color: #9fd3ff; font-size: 13px; }
+  nav { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 12px 16px; font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent; color: #475569; }
+  nav button.active { color: #0f2a43; border-bottom-color: #ff7a59; font-weight: 700; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 40px; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+  .card .label { color: #64748b; font-size: 13px; }
+  .card .big { font-size: 26px; font-weight: 800; margin-top: 4px; }
+  .card .sub { color: #64748b; font-size: 13px; margin-top: 2px; }
+  h2 { font-size: 18px; margin: 24px 0 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #eef2f7; font-size: 14px; }
+  th { background: #f8fafc; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .stage { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e0e7ff; color: #3730a3; }
+  .stage.Won { background: #dcfce7; color: #166534; }
+  .stage.Lost { background: #fee2e2; color: #991b1b; }
+  .stage.Negotiation { background: #fef3c7; color: #92400e; }
+  .board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .col { background: #eef2f7; border-radius: 10px; padding: 10px; min-height: 120px; }
+  .col h3 { margin: 0 0 8px; font-size: 13px; }
+  .deal { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .deal b { display: block; }
+  form { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  form input, form select { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 100%; }
+  form button, .btn { background: #ff7a59; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn.ghost { background: #fff; color: #0f2a43; border: 1px solid #cbd5e1; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input { padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; flex: 1; min-width: 200px; }
+  .view { display: none; } .view.active { display: block; }
+  .muted { color: #64748b; font-size: 13px; }
+  ul.timeline { list-style: none; padding: 0; }
+  ul.timeline li { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 8px; font-size: 14px; }
+  @media (max-width: 800px) { .cards { grid-template-columns: 1fr 1fr; } .board { grid-template-columns: 1fr 1fr; } form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>Free CRM</h1><span>free forever · your data stays on your computer</span></header>
+<nav>
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="contacts">Contacts</button>
+  <button data-view="companies">Companies</button>
+  <button data-view="deals">Deals &amp; Pipeline</button>
+  <button data-view="activities">Activities</button>
+</nav>
+<main>
+  <section id="view-dashboard" class="view active">
+    <div class="cards" id="stat-cards"></div>
+    <h2>Pipeline by stage</h2>
+    <div class="board" id="stage-board"></div>
+    <h2>Recent activity</h2>
+    <ul class="timeline" id="recent"></ul>
+  </section>
+
+  <section id="view-contacts" class="view">
+    <h2>Contacts</h2>
+    <div class="toolbar">
+      <input id="contact-search" placeholder="Search name, email or company…" oninput="loadContacts()">
+      <button class="btn ghost" onclick="downloadCSV('contacts')">Export CSV</button>
+    </div>
+    <form id="contact-form" onsubmit="addContact(event)">
+      <input name="name" placeholder="Full name *" required>
+      <input name="email" type="email" placeholder="Email *" required>
+      <input name="phone" placeholder="Phone">
+      <input name="job_title" placeholder="Job title">
+      <input name="tags" placeholder="Tags (comma separated)">
+      <input name="company_id" type="number" placeholder="Company ID (optional)">
+      <button type="submit">Add contact</button>
+    </form>
+    <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Company</th><th>Title</th><th>Tags</th></tr></thead><tbody id="contact-rows"></tbody></table>
+  </section>
+
+  <section id="view-companies" class="view">
+    <h2>Companies</h2>
+    <form id="company-form" onsubmit="addCompany(event)">
+      <input name="name" placeholder="Company name *" required>
+      <input name="industry" placeholder="Industry">
+      <input name="website" placeholder="Website">
+      <input name="city" placeholder="City">
+      <button type="submit">Add company</button>
+    </form>
+    <table><thead><tr><th>Name</th><th>Industry</th><th>Website</th><th>City</th></tr></thead><tbody id="company-rows"></tbody></table>
+  </section>
+
+  <section id="view-deals" class="view">
+    <h2>Deals &amp; pipeline</h2>
+    <form id="deal-form" onsubmit="addDeal(event)">
+      <input name="title" placeholder="Deal title *" required>
+      <input name="value" type="number" step="0.01" min="0" placeholder="Value (USD) *" required>
+      <select name="stage"><option>Lead</option><option>Contacted</option><option>Proposal</option><option>Negotiation</option><option>Won</option><option>Lost</option></select>
+      <input name="expected_close" type="date">
+      <input name="contact_id" type="number" placeholder="Contact ID (optional)">
+      <input name="company_id" type="number" placeholder="Company ID (optional)">
+      <button type="submit">Add deal</button>
+    </form>
+    <div class="board" id="deal-board"></div>
+    <h2>All deals</h2>
+    <table><thead><tr><th>Deal</th><th>Contact</th><th>Company</th><th>Value</th><th>Stage</th><th>Close</th><th></th></tr></thead><tbody id="deal-rows"></tbody></table>
+  </section>
+
+  <section id="view-activities" class="view">
+    <h2>Activities</h2>
+    <form id="activity-form" onsubmit="addActivity(event)">
+      <select name="kind"><option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option><option value="note">Note</option></select>
+      <input name="subject" placeholder="Subject *" required>
+      <input name="contact_id" type="number" placeholder="Contact ID (optional)">
+      <input name="deal_id" type="number" placeholder="Deal ID (optional)">
+      <input name="notes" placeholder="Notes">
+      <button type="submit">Log activity</button>
+    </form>
+    <ul class="timeline" id="activity-list"></ul>
+  </section>
+  <p class="muted">Free CRM — an original, free alternative to paid CRMs. Not affiliated with HubSpot.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const money = v => '$' + Number(v).toLocaleString();
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + b.dataset.view).classList.add('active');
+  if (b.dataset.view === 'dashboard') loadDashboard();
+  if (b.dataset.view === 'contacts') loadContacts();
+  if (b.dataset.view === 'companies') loadCompanies();
+  if (b.dataset.view === 'deals') loadDeals();
+  if (b.dataset.view === 'activities') loadActivities();
+});
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { const t = await r.text(); throw new Error(t); }
+  return r.json();
+}
+async function loadDashboard() {
+  const d = await api('/api/dashboard');
+  $('stat-cards').innerHTML = `
+    <div class="card"><div class="label">Open pipeline value</div><div class="big">${money(d.pipeline_value)}</div><div class="sub">${d.total_deals} deals total</div></div>
+    <div class="card"><div class="label">Won value</div><div class="big">${money(d.won_value)}</div><div class="sub">win rate ${d.win_rate}%</div></div>
+    <div class="card"><div class="label">Contacts</div><div class="big">${d.total_contacts}</div><div class="sub">${d.total_companies} companies</div></div>
+    <div class="card"><div class="label">Win rate</div><div class="big">${d.win_rate}%</div><div class="sub">won / closed deals</div></div>`;
+  $('stage-board').innerHTML = Object.entries(d.deals_by_stage).map(([s, v]) =>
+    `<div class="col"><h3>${s} · ${v.count}</h3><div class="big" style="font-size:18px">${money(v.value)}</div></div>`).join('');
+  $('recent').innerHTML = d.recent_activity.map(a => `<li><b>[${a.kind}]</b> ${a.subject} <span class="muted">— ${a.happened_on}</span><br><span class="muted">${a.notes || ''}</span></li>`).join('') || '<li>No activity yet.</li>';
+}
+async function loadContacts() {
+  const q = $('contact-search').value || '';
+  const rows = await api('/api/contacts?q=' + encodeURIComponent(q));
+  $('contact-rows').innerHTML = rows.map(c => `<tr><td><b>${c.name}</b></td><td>${c.email}</td><td>${c.phone || ''}</td><td>${c.company_name || ''}</td><td>${c.job_title || ''}</td><td>${c.tags || ''}</td></tr>`).join('');
+}
+async function loadCompanies() {
+  const rows = await api('/api/companies');
+  $('company-rows').innerHTML = rows.map(c => `<tr><td><b>${c.name}</b></td><td>${c.industry || ''}</td><td>${c.website || ''}</td><td>${c.city || ''}</td></tr>`).join('');
+}
+async function loadDeals() {
+  const rows = await api('/api/deals');
+  const stages = ['Lead','Contacted','Proposal','Negotiation','Won','Lost'];
+  $('deal-board').innerHTML = stages.map(s => `<div class="col"><h3>${s}</h3>` + rows.filter(d => d.stage === s).map(d => `<div class="deal"><b>${d.title}</b>${money(d.value)} · ${d.contact_name || ''}</div>`).join('') + '</div>').join('');
+  $('deal-rows').innerHTML = rows.map(d => `<tr><td><b>${d.title}</b></td><td>${d.contact_name || ''}</td><td>${d.company_name || ''}</td><td>${money(d.value)}</td><td><span class="stage ${d.stage}">${d.stage}</span></td><td>${d.expected_close || ''}</td><td><button class="btn ghost" onclick="moveDeal(${d.id},'Won')">Won</button> <button class="btn ghost" onclick="moveDeal(${d.id},'Lost')">Lost</button></td></tr>`).join('');
+}
+async function moveDeal(id, stage) {
+  const d = await api('/api/deals/' + id);
+  await api('/api/deals/' + id, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ ...d, stage }) });
+  loadDeals(); loadDashboard();
+}
+async function loadActivities() {
+  const rows = await api('/api/activities');
+  $('activity-list').innerHTML = rows.map(a => `<li><b>[${a.kind}]</b> ${a.subject} <span class="muted">— ${a.happened_on}</span><br><span class="muted">${a.notes || ''}</span></li>`).join('') || '<li>No activity yet.</li>';
+}
+function formData(form) {
+  const o = {};
+  new FormData(form).forEach((v, k) => { if (v !== '') o[k] = isNaN(v) || k === 'phone' ? v : Number(v); });
+  return o;
+}
+async function addContact(e) { e.preventDefault(); try { await api('/api/contacts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(formData(e.target)) }); e.target.reset(); loadContacts(); } catch (err) { alert(err.message); } }
+async function addCompany(e) { e.preventDefault(); try { await api('/api/companies', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(formData(e.target)) }); e.target.reset(); loadCompanies(); } catch (err) { alert(err.message); } }
+async function addDeal(e) { e.preventDefault(); try { await api('/api/deals', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(formData(e.target)) }); e.target.reset(); loadDeals(); } catch (err) { alert(err.message); } }
+async function addActivity(e) { e.preventDefault(); try { await api('/api/activities', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(formData(e.target)) }); e.target.reset(); loadActivities(); } catch (err) { alert(err.message); } }
+function downloadCSV(table) { window.location = '/api/export/' + table; }
+loadDashboard();
+const hashView = (location.hash || '').replace('#', '');
+if (['contacts', 'companies', 'deals', 'activities'].includes(hashView)) {
+  document.querySelector(`nav button[data-view="${hashView}"]`).click();
+}
+</script>
+</body>
+</html>
